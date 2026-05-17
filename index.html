@@ -1,0 +1,861 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#1A1714">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Control Obra">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Control de Obra</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Fraunces:opsz,wght@9..144,700&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#F4F1EC;--surf:#fff;--surf2:#EAE6DE;--surf3:#F7F4EF;
+  --ink:#1A1714;--ink2:#6B6560;--ink3:#A09B96;
+  --red:#C84B2F;--red-bg:#FAEDE9;
+  --green:#1E7A45;--green-bg:#E8F5EE;
+  --yellow:#B87620;--yellow-bg:#FBF2E3;
+  --blue:#2563EB;
+  --border:#DDD9D2;--r:12px;--rsm:8px;
+  --sh:0 2px 8px rgba(0,0,0,.07);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--ink);font-size:14px;line-height:1.4;display:flex;flex-direction:column}
+
+/* HEADER */
+header{background:var(--ink);color:#fff;padding:0 16px;height:56px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+.hdr-l{display:flex;align-items:center;gap:10px}
+.hdr-icon{width:32px;height:32px;background:var(--red);border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0}
+.hdr-title{font-family:'Fraunces',serif;font-size:17px;font-weight:700;line-height:1.1}
+.hdr-sub{font-size:10px;color:rgba(255,255,255,.4);font-family:'DM Mono',monospace}
+.hdr-r{display:flex;gap:6px}
+.hbtn{border:none;border-radius:6px;font-family:'DM Sans',sans-serif;font-size:12px;font-weight:600;cursor:pointer;padding:7px 12px;transition:opacity .15s;white-space:nowrap}
+.hbtn-ghost{background:rgba(255,255,255,.12);color:#fff}
+.hbtn-red{background:var(--red);color:#fff}
+
+/* MAIN SCROLL AREA */
+.main{flex:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;padding:14px}
+
+/* KPIs */
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.kpi{background:var(--surf);border:1px solid var(--border);border-radius:var(--r);padding:12px 14px;box-shadow:var(--sh);position:relative;overflow:hidden}
+.kpi::after{content:'';position:absolute;top:0;left:0;right:0;height:3px}
+.kpi.k-pres::after{background:var(--blue)}
+.kpi.k-pago::after{background:var(--green)}
+.kpi.k-mat::after{background:var(--yellow)}
+.kpi.k-saldo::after{background:var(--ink3)}
+.kpi-lbl{font-size:9px;font-family:'DM Mono',monospace;text-transform:uppercase;letter-spacing:.6px;color:var(--ink3);margin-bottom:4px}
+.kpi-val{font-family:'Fraunces',serif;font-size:20px;font-weight:700;letter-spacing:-.5px;line-height:1}
+.kpi-info{font-size:10px;color:var(--ink3);margin-top:3px}
+
+/* TABS */
+.tabs{display:flex;gap:3px;background:var(--surf2);border-radius:9px;padding:3px;margin-bottom:14px}
+.tab{flex:1;padding:8px 4px;border-radius:7px;border:none;background:transparent;font-family:'DM Sans',sans-serif;font-size:12px;font-weight:600;color:var(--ink2);cursor:pointer;transition:all .15s;text-align:center}
+.tab.on{background:var(--surf);color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.09)}
+.panel{display:none}.panel.on{display:block}
+
+/* SEC HEAD */
+.sec-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.sec-title{font-family:'Fraunces',serif;font-size:18px;font-weight:700}
+
+/* BUTTONS */
+.btn{border:none;border-radius:var(--rsm);font-family:'DM Sans',sans-serif;font-weight:600;cursor:pointer;transition:all .15s;display:inline-flex;align-items:center;justify-content:center;gap:5px;padding:9px 16px;font-size:13px;-webkit-appearance:none}
+.btn:active{opacity:.8;transform:scale(.97)}
+.btn-red{background:var(--red);color:#fff}
+.btn-green{background:var(--green);color:#fff}
+.btn-yellow{background:var(--yellow);color:#fff}
+.btn-outline{background:transparent;border:1px solid var(--border);color:var(--ink2)}
+.btn-danger-txt{background:transparent;border:1px solid #f5c5bb;color:var(--red);font-size:12px;padding:7px 12px}
+.btn-sm{padding:7px 12px;font-size:12px}
+.del-btn{background:none;border:none;color:var(--ink3);cursor:pointer;padding:6px 8px;border-radius:5px;font-size:16px;line-height:1;transition:all .15s;-webkit-appearance:none}
+.del-btn:active{background:var(--red-bg);color:var(--red)}
+
+/* FIELDS */
+.field{display:flex;flex-direction:column;gap:3px}
+.field label{font-size:10px;font-family:'DM Mono',monospace;text-transform:uppercase;letter-spacing:.5px;color:var(--ink3);font-weight:500}
+.field input,.field select{background:var(--surf);border:1.5px solid var(--border);border-radius:var(--rsm);padding:10px 12px;font-family:'DM Sans',sans-serif;font-size:14px;color:var(--ink);outline:none;width:100%;-webkit-appearance:none;appearance:none}
+.field select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23999' stroke-width='1.5' fill='none'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;padding-right:32px}
+.field input:focus,.field select:focus{border-color:var(--blue)}
+
+/* RUBRO CARD */
+.rcard{background:var(--surf);border:1px solid var(--border);border-radius:var(--r);box-shadow:var(--sh);margin-bottom:10px;overflow:hidden}
+.rcard-head{display:flex;flex-direction:column;padding:12px 14px;cursor:pointer;gap:8px;-webkit-user-select:none;user-select:none}
+.rcard-head:active{background:var(--surf3)}
+.rcard-top{display:flex;align-items:center;gap:10px}
+.rcard-emoji{width:36px;height:36px;background:var(--surf2);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
+.rcard-info{flex:1;min-width:0}
+.rcard-name{font-weight:600;font-size:14px}
+.rcard-desc{font-size:11px;color:var(--ink3)}
+.rcard-chev{color:var(--ink3);font-size:11px;transition:transform .2s;flex-shrink:0}
+.rcard.open .rcard-chev{transform:rotate(180deg)}
+.rcard-stats{display:grid;grid-template-columns:1fr 1fr 1fr 1.4fr 1fr;background:var(--surf2);border-radius:8px;overflow:hidden}
+.rstat{text-align:center;padding:7px 4px;border-right:1px solid var(--border)}
+.rstat:last-child{border-right:none}
+.rstat-lbl{font-size:8px;font-family:'DM Mono',monospace;text-transform:uppercase;letter-spacing:.4px;color:var(--ink3)}
+.rstat-val{font-family:'DM Mono',monospace;font-size:11px;font-weight:600;margin-top:2px;white-space:nowrap}
+.rstat-val.g{color:var(--green)}.rstat-val.y{color:var(--yellow)}.rstat-val.r{color:var(--red)}
+.prog-bg{height:4px;background:var(--border);border-radius:3px;overflow:hidden;margin-top:4px}
+.prog-fill{height:100%;border-radius:3px;background:var(--green)}
+.prog-fill.warn{background:var(--yellow)}.prog-fill.over{background:var(--red)}
+
+/* RUBRO BODY */
+.rcard-body{display:none;border-top:1px solid var(--border)}
+.rcard.open .rcard-body{display:block}
+.rforms{padding:12px 14px;display:flex;flex-direction:column;gap:10px}
+.rform-box{background:var(--surf3);border:1px solid var(--border);border-radius:9px;padding:12px}
+.rform-title{font-size:11px;font-weight:700;margin-bottom:10px}
+.rform-title.grn{color:var(--green)}.rform-title.yel{color:var(--yellow)}
+.rform-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
+
+/* MOVS LIST IN RUBRO */
+.rmovs{border-top:1px dashed var(--border);padding:8px 14px 12px}
+.rmovs-lbl{font-size:11px;font-weight:600;color:var(--ink2);padding-bottom:6px}
+.rmov-row{display:flex;align-items:center;gap:6px;padding:7px 0;border-bottom:1px solid var(--surf2)}
+.rmov-row:last-child{border-bottom:none}
+.rmov-fecha{font-family:'DM Mono',monospace;font-size:10px;color:var(--ink3);white-space:nowrap;width:60px;flex-shrink:0}
+.rmov-badge{flex-shrink:0}
+.badge{display:inline-flex;align-items:center;padding:2px 7px;border-radius:100px;font-size:9px;font-weight:700;font-family:'DM Mono',monospace}
+.badge.pago{background:var(--green-bg);color:var(--green)}
+.badge.material{background:var(--yellow-bg);color:var(--yellow)}
+.rmov-desc{flex:1;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.rmov-imp{font-family:'DM Mono',monospace;font-size:12px;font-weight:600;white-space:nowrap;flex-shrink:0}
+
+/* RUBRO FOOTER */
+.rcard-foot{padding:8px 14px;border-top:1px solid var(--border);display:flex;gap:8px;justify-content:flex-end;background:var(--surf3)}
+
+/* MOV PANEL */
+.mov-form-card{background:var(--surf);border:1px solid var(--border);border-radius:var(--r);padding:14px;margin-bottom:12px;box-shadow:var(--sh)}
+.mov-form-title{font-weight:600;font-size:13px;margin-bottom:10px}
+.mov-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
+.filters-row{display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+.filters-row select,.filters-row input{background:var(--surf);border:1.5px solid var(--border);border-radius:var(--rsm);padding:8px 10px;font-family:'DM Sans',sans-serif;font-size:13px;color:var(--ink);outline:none;flex:1;min-width:120px;-webkit-appearance:none;appearance:none}
+.table-card{background:var(--surf);border:1px solid var(--border);border-radius:var(--r);overflow:hidden;box-shadow:var(--sh)}
+.table-card-head{padding:10px 14px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.table-card-title{font-weight:600;font-size:13px}
+.chip{background:var(--surf2);padding:3px 10px;border-radius:100px;font-family:'DM Mono',monospace;font-size:11px;font-weight:500}
+.mov-list{padding:0}
+.mov-row{display:flex;align-items:center;gap:6px;padding:9px 14px;border-bottom:1px solid var(--surf2)}
+.mov-row:last-child{border-bottom:none}
+.mov-fecha{font-family:'DM Mono',monospace;font-size:10px;color:var(--ink3);white-space:nowrap;width:58px;flex-shrink:0}
+.mov-rubro{font-size:11px;color:var(--ink2);white-space:nowrap;max-width:90px;overflow:hidden;text-overflow:ellipsis;flex-shrink:0}
+.mov-desc{flex:1;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.mov-imp{font-family:'DM Mono',monospace;font-size:12px;font-weight:600;white-space:nowrap;flex-shrink:0}
+
+/* RESUMEN */
+.res-card{background:var(--surf);border:1px solid var(--border);border-radius:var(--r);overflow:hidden;box-shadow:var(--sh);margin-bottom:10px}
+.res-card-title{padding:10px 14px;border-bottom:1px solid var(--border);font-weight:600;font-size:13px}
+.res-row{display:flex;justify-content:space-between;align-items:center;padding:8px 14px;border-bottom:1px solid var(--surf2);font-size:13px}
+.res-row:last-child{border-bottom:none}
+.res-row.total{font-weight:700;background:var(--surf3)}
+.res-mono{font-family:'DM Mono',monospace;font-size:12px;font-weight:600}
+
+/* MODAL */
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:400;display:flex;align-items:flex-end;opacity:0;pointer-events:none;transition:opacity .2s}
+.modal-bg.on{opacity:1;pointer-events:auto}
+.modal{background:var(--surf);border-radius:var(--r) var(--r) 0 0;padding:20px 16px 32px;width:100%;max-height:92vh;overflow-y:auto;transform:translateY(20px);transition:transform .22s}
+.modal-bg.on .modal{transform:translateY(0)}
+.modal-title{font-family:'Fraunces',serif;font-size:18px;font-weight:700;margin-bottom:16px}
+.modal-fields{display:flex;flex-direction:column;gap:12px}
+.modal-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:18px}
+.danger-zone{margin-top:20px;padding-top:16px;border-top:1px solid var(--border)}
+.danger-label{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.7px;color:var(--ink3);margin-bottom:6px}
+.danger-desc{font-size:12px;color:var(--ink3);margin-bottom:10px}
+
+/* EMPTY */
+.empty{text-align:center;padding:28px 16px;color:var(--ink3)}
+.empty-icon{font-size:30px;margin-bottom:8px}
+.empty p{font-size:13px}
+
+/* TOAST */
+.toast{position:fixed;bottom:20px;left:16px;right:16px;background:var(--ink);color:#fff;padding:13px 16px;border-radius:10px;font-size:13px;font-weight:500;z-index:999;opacity:0;transform:translateY(8px);transition:all .25s;pointer-events:none;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.toast.on{opacity:1;transform:translateY(0);pointer-events:auto}
+.toast-undo{color:#f4a090;font-weight:700;cursor:pointer;white-space:nowrap;padding:2px 0;border:none;background:none;font-family:'DM Sans',sans-serif;font-size:13px}
+
+.emoji-picker{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-top:8px}
+.emoji-opt{background:var(--surf2);border:2px solid transparent;border-radius:8px;font-size:22px;padding:6px;cursor:pointer;text-align:center;transition:all .15s;-webkit-appearance:none;line-height:1}
+.emoji-opt.sel{border-color:var(--blue);background:#EFF4FF}
+.emoji-opt:active{transform:scale(.9)}
+
+/* WELCOME */
+.welcome{background:linear-gradient(135deg,#1A1714,#2d2926);border-radius:var(--r);padding:20px;margin-bottom:14px;color:#fff}
+.welcome h2{font-family:'Fraunces',serif;font-size:18px;font-weight:700;margin-bottom:4px}
+.welcome p{font-size:12px;color:rgba(255,255,255,.6);margin-bottom:12px}
+.welcome-btns{display:flex;gap:8px}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="hdr-l">
+    <div class="hdr-icon">🏗️</div>
+    <div>
+      <div class="hdr-title" id="hdr-nombre">Control de Obra</div>
+      <div class="hdr-sub" id="hdr-sub">2025</div>
+    </div>
+  </div>
+  <div class="hdr-r">
+    <button class="hbtn hbtn-red" onclick="abrirModal('m-config')">⚙ Config</button>
+  </div>
+</header>
+
+<div class="main">
+
+  <div class="welcome" id="welcome-banner" style="display:none">
+    <h2>¡Bienvenido! 🏠</h2>
+    <p>Registrá rubros, pagos y materiales. Todo se guarda en tu teléfono.</p>
+    <div class="welcome-btns">
+      <button class="btn btn-red btn-sm" onclick="cargarEjemplo()">📦 Ver ejemplo</button>
+      <button class="btn btn-sm" style="background:rgba(255,255,255,.15);color:#fff" onclick="abrirModal('m-config')">⚙ Configurar</button>
+    </div>
+  </div>
+
+  <div class="kpis">
+    <div class="kpi k-pres"><div class="kpi-lbl">Presupuesto</div><div class="kpi-val" id="k-pres">$0</div><div class="kpi-info" id="k-pres-info">0 rubros</div></div>
+    <div class="kpi k-pago"><div class="kpi-lbl">Pagado</div><div class="kpi-val" id="k-pago">$0</div><div class="kpi-info" id="k-pago-info">0%</div></div>
+    <div class="kpi k-mat"><div class="kpi-lbl">Materiales</div><div class="kpi-val" id="k-mat">$0</div><div class="kpi-info" id="k-mat-info">0 retiros</div></div>
+    <div class="kpi k-saldo"><div class="kpi-lbl">Saldo</div><div class="kpi-val" id="k-saldo">$0</div><div class="kpi-info" id="k-saldo-info">disponible</div></div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab on" id="tab-rubros" onclick="switchTab('rubros')">📋 Rubros</button>
+    <button class="tab" id="tab-movimientos" onclick="switchTab('movimientos')">💸 Movs</button>
+    <button class="tab" id="tab-resumen" onclick="switchTab('resumen')">📊 Resumen</button>
+  </div>
+
+  <!-- RUBROS -->
+  <div class="panel on" id="panel-rubros">
+    <div class="sec-head">
+      <div class="sec-title">Rubros</div>
+      <button class="btn btn-red btn-sm" onclick="abrirModal('m-rubro')">+ Nuevo</button>
+    </div>
+    <div id="rubros-lista"></div>
+  </div>
+
+  <!-- MOVIMIENTOS -->
+  <div class="panel" id="panel-movimientos">
+    <div class="sec-head"><div class="sec-title">Movimientos</div></div>
+    <div class="mov-form-card">
+      <div class="mov-form-title">➕ Registrar movimiento</div>
+      <div class="mov-grid">
+        <div class="field"><label>Fecha</label><input type="date" id="gm-fecha"></div>
+        <div class="field"><label>Tipo</label>
+          <select id="gm-tipo">
+            <option value="pago">💵 Pago</option>
+            <option value="material">🧱 Material</option>
+          </select>
+        </div>
+        <div class="field" style="grid-column:1/-1"><label>Rubro</label><select id="gm-rubro"></select></div>
+        <div class="field" style="grid-column:1/-1"><label>Descripción</label><input type="text" id="gm-desc" placeholder="Ej: Cuota 2, Ladrillos..."></div>
+        <div class="field"><label>Importe ($)</label><input type="number" id="gm-imp" placeholder="0" min="0" inputmode="numeric"></div>
+        <div style="display:flex;align-items:flex-end"><button class="btn btn-green" style="width:100%" onclick="addMovGlobal()">✓ Registrar</button></div>
+      </div>
+    </div>
+    <div class="filters-row">
+      <select id="f-tipo" onchange="renderMovPanel()">
+        <option value="">Todo</option>
+        <option value="pago">Solo pagos</option>
+        <option value="material">Solo materiales</option>
+      </select>
+      <select id="f-rubro" onchange="renderMovPanel()"></select>
+    </div>
+    <div class="table-card">
+      <div class="table-card-head">
+        <div class="table-card-title">Historial</div>
+        <div class="chip" id="mov-chip">$0</div>
+      </div>
+      <div class="mov-list" id="mov-list"></div>
+    </div>
+  </div>
+
+  <!-- RESUMEN -->
+  <div class="panel" id="panel-resumen">
+    <div class="sec-head"><div class="sec-title">Resumen</div></div>
+    <div id="resumen-content"></div>
+  </div>
+
+</div><!-- /main -->
+
+<!-- MODAL CONFIG -->
+<div class="modal-bg" id="m-config">
+  <div class="modal">
+    <div class="modal-title">⚙ Configurar Obra</div>
+    <div class="modal-fields">
+      <div class="field"><label>Nombre de la obra</label><input id="cfg-nombre" type="text" placeholder="Casa Familiar · Barrio Norte"></div>
+      <div class="field"><label>Moneda</label>
+        <select id="cfg-moneda">
+          <option value="ARS">$ Pesos argentinos</option>
+          <option value="USD">U$D Dólares</option>
+          <option value="UYU">$U Pesos uruguayos</option>
+        </select>
+      </div>
+      <div class="field"><label>Año</label><input id="cfg-anio" type="number" placeholder="2025" inputmode="numeric"></div>
+      <div class="field"><label>Propietario</label><input id="cfg-owner" type="text" placeholder="Ej: Familia García"></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-outline btn-sm" onclick="cerrarModal('m-config')">Cancelar</button>
+      <button class="btn btn-red btn-sm" onclick="guardarConfig()">Guardar</button>
+    </div>
+    <div class="danger-zone">
+      <div class="danger-label">Datos</div>
+      <div style="display:flex;gap:8px;margin-bottom:12px">
+        <button class="btn btn-outline btn-sm" style="flex:1" onclick="exportar()">⬇ Exportar</button>
+        <button class="btn btn-outline btn-sm" style="flex:1" onclick="document.getElementById('imp-file').click()">⬆ Importar</button>
+      </div>
+      <div class="danger-label">Zona peligrosa</div>
+      <div class="danger-desc">Borra todos los rubros y movimientos para empezar un proyecto nuevo. La configuración se mantiene.</div>
+      <button class="btn btn-danger-txt" style="width:100%;justify-content:center" onclick="cerrarModal('m-config');abrirModal('m-reset')">🆕 Generar nuevo proyecto</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL NUEVO RUBRO -->
+<div class="modal-bg" id="m-rubro">
+  <div class="modal">
+    <div class="modal-title">📋 Nuevo Rubro</div>
+    <div class="modal-fields">
+      <div style="display:grid;grid-template-columns:1fr 70px;gap:8px">
+        <div class="field"><label>Nombre</label><input id="rb-nombre" type="text" placeholder="Ej: Electricidad..."></div>
+        <div class="field"><label>Emoji</label><input id="rb-emoji" type="text" placeholder="🏗️" maxlength="2"></div>
+      </div>
+      <div class="field"><label>Presupuesto ($)</label><input id="rb-pres" type="number" placeholder="0" min="0" inputmode="numeric"></div>
+      <div class="field"><label>Descripción</label><input id="rb-desc" type="text" placeholder="Descripción breve (opcional)"></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-outline btn-sm" onclick="cerrarModal('m-rubro')">Cancelar</button>
+      <button class="btn btn-red btn-sm" onclick="crearRubro()">Crear Rubro</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL EDITAR RUBRO -->
+<div class="modal-bg" id="m-edit-rubro">
+  <div class="modal">
+    <div class="modal-title">✏ Editar Rubro</div>
+    <div class="modal-fields">
+      <div class="field"><label>Nombre</label><input id="erb-nombre" type="text"></div>
+      <div class="field">
+        <label>Emoji del rubro</label>
+        <div class="emoji-picker" id="emoji-picker"></div>
+      </div>
+      <div class="field"><label>Presupuesto ($)</label><input id="erb-pres" type="number" min="0" inputmode="numeric"></div>
+      <div class="field"><label>Descripción</label><input id="erb-desc" type="text"></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-outline btn-sm" onclick="cerrarModal('m-edit-rubro')">Cancelar</button>
+      <button class="btn btn-red btn-sm" onclick="guardarEditRubro()">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL RESET -->
+<div class="modal-bg" id="m-reset">
+  <div class="modal">
+    <div class="modal-title">🆕 Nuevo Proyecto</div>
+    <p style="color:var(--ink2);font-size:13px;margin-bottom:16px">Se borrarán <strong>todos los rubros y movimientos</strong>. La configuración se mantiene.<br><br>Exportá primero si querés guardar una copia.</p>
+    <button class="btn btn-outline btn-sm" style="width:100%;margin-bottom:8px" onclick="exportar()">⬇ Exportar antes</button>
+    <div class="modal-actions">
+      <button class="btn btn-outline btn-sm" onclick="cerrarModal('m-reset')">Cancelar</button>
+      <button class="btn btn-red btn-sm" onclick="reiniciar()">Sí, nuevo proyecto</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast">
+  <span id="toast-msg"></span>
+  <button class="toast-undo" id="toast-undo-btn" onclick="doUndo()" style="display:none">Deshacer</button>
+</div>
+
+<input type="file" id="imp-file" accept=".json" style="display:none" onchange="procesarImport(event)">
+
+<script>
+// ─── ESTADO ───────────────────────────────────────────────
+var S = {
+  config: { nombre:'Mi Obra', moneda:'ARS', anio: new Date().getFullYear(), owner:'' },
+  rubros: [],
+  movs: []
+};
+var editRubroId = null;
+var EMOJIS = ['🏗️','🧱','⚡','🚿','🪟','🎨','🪵','🔩','🏠','🛠️','⛏️','🏛️'];
+
+// ─── PERSISTENCIA ─────────────────────────────────────────
+function guardar(){ try{ localStorage.setItem('obra-v3', JSON.stringify(S)); }catch(e){} }
+function cargar(){ try{ var d=localStorage.getItem('obra-v3'); if(d) S=JSON.parse(d); }catch(e){} }
+
+// ─── FORMATO ──────────────────────────────────────────────
+function fmt(n){
+  var v = Number(n||0);
+  var sym = S.config.moneda==='USD'?'U$D ':S.config.moneda==='UYU'?'$U ':'$';
+  return sym + v.toLocaleString('es-AR',{minimumFractionDigits:0,maximumFractionDigits:0});
+}
+function fmtF(s){ if(!s) return '—'; var p=s.split('-'); return p[2]+'/'+p[1]; }
+function hoy(){ return new Date().toISOString().slice(0,10); }
+function pct(a,b){ if(!b) return 0; return Math.min(Math.round(a/b*100),999); }
+function uid(){ return '_'+Math.random().toString(36).slice(2,9)+Date.now().toString(36); }
+
+// ─── TOTALES ──────────────────────────────────────────────
+function totales(){
+  var pres = S.rubros.reduce(function(a,r){ return a+(r.pres||0); }, 0);
+  var pagado = S.movs.filter(function(m){ return m.tipo==='pago'; }).reduce(function(a,m){ return a+(m.imp||0); }, 0);
+  var mats = S.movs.filter(function(m){ return m.tipo==='material'; }).reduce(function(a,m){ return a+(m.imp||0); }, 0);
+  return { pres:pres, pagado:pagado, mats:mats, ejec:pagado+mats, saldo:pres-(pagado+mats) };
+}
+function rtotales(rid){
+  var pagado = S.movs.filter(function(m){ return m.rid===rid&&m.tipo==='pago'; }).reduce(function(a,m){ return a+m.imp; }, 0);
+  var mats = S.movs.filter(function(m){ return m.rid===rid&&m.tipo==='material'; }).reduce(function(a,m){ return a+m.imp; }, 0);
+  return { pagado:pagado, mats:mats, ejec:pagado+mats };
+}
+
+// ─── KPIs ─────────────────────────────────────────────────
+function actualizarKPIs(){
+  var t = totales();
+  document.getElementById('hdr-nombre').textContent = S.config.nombre;
+  document.getElementById('hdr-sub').textContent = (S.config.owner?S.config.owner+' · ':'')+S.config.anio;
+  document.getElementById('k-pres').textContent = fmt(t.pres);
+  document.getElementById('k-pres-info').textContent = S.rubros.length+' rubro'+(S.rubros.length!==1?'s':'');
+  document.getElementById('k-pago').textContent = fmt(t.pagado);
+  document.getElementById('k-pago-info').textContent = pct(t.pagado,t.pres)+'%';
+  document.getElementById('k-mat').textContent = fmt(t.mats);
+  var nm = S.movs.filter(function(m){ return m.tipo==='material'; }).length;
+  document.getElementById('k-mat-info').textContent = nm+' retiro'+(nm!==1?'s':'');
+  document.getElementById('k-saldo').textContent = fmt(Math.abs(t.saldo));
+  document.getElementById('k-saldo-info').textContent = t.saldo<0?'⚠ excedido':'disponible';
+  document.getElementById('welcome-banner').style.display = S.rubros.length===0?'block':'none';
+}
+
+// ─── TABS ─────────────────────────────────────────────────
+function switchTab(name){
+  ['rubros','movimientos','resumen'].forEach(function(n){
+    document.getElementById('tab-'+n).classList.toggle('on', n===name);
+    document.getElementById('panel-'+n).classList.toggle('on', n===name);
+  });
+  if(name==='movimientos'){ refreshSelects(); renderMovPanel(); }
+  if(name==='resumen'){ renderResumen(); }
+}
+
+// ─── RENDER RUBRO CARD ────────────────────────────────────
+function renderRubroCard(r){
+  var rt = rtotales(r.id);
+  var pres = r.pres||0;
+  var p = pct(rt.ejec, pres);
+  var saldo = pres - rt.ejec;
+  var pcls = p>=100?'over':p>=80?'warn':'';
+  var vcls = p>=100?'r':p>=80?'y':'g';
+  var movs = S.movs.filter(function(m){ return m.rid===r.id; }).sort(function(a,b){ return b.fecha<a.fecha?-1:1; });
+
+  var movsHtml = '';
+  if(movs.length===0){
+    movsHtml = '<div class="empty" style="padding:16px 0"><p>Sin movimientos aún.</p></div>';
+  } else {
+    movsHtml = movs.map(function(m){
+      return '<div class="rmov-row">'
+        +'<span class="rmov-fecha">'+fmtF(m.fecha)+'</span>'
+        +'<span class="rmov-badge"><span class="badge '+(m.tipo==='pago'?'pago':'material')+'">'+(m.tipo==='pago'?'💵':'🧱')+'</span></span>'
+        +'<span class="rmov-desc">'+(m.desc||'—')+'</span>'
+        +'<span class="rmov-imp">'+fmt(m.imp)+'</span>'
+        +'<button class="del-btn" onclick="eliminarMov(\''+m.id+'\',\''+r.id+'\')">✕</button>'
+        +'</div>';
+    }).join('');
+  }
+
+  return '<div class="rcard" id="rc-'+r.id+'">'
+    +'<div class="rcard-head" onclick="toggleRubro(\''+r.id+'\')">'
+      +'<div class="rcard-top">'
+        +'<div class="rcard-emoji">'+(r.emoji||'🏗️')+'</div>'
+        +'<div class="rcard-info">'
+          +'<div class="rcard-name">'+r.nombre+'</div>'
+          +'<div class="rcard-desc">'+(r.desc||'Sin descripción')+'</div>'
+        +'</div>'
+        +'<div class="rcard-chev">▼</div>'
+      +'</div>'
+      +'<div class="rcard-stats">'
+        +'<div class="rstat"><div class="rstat-lbl">Presup.</div><div class="rstat-val">'+fmt(pres)+'</div></div>'
+        +'<div class="rstat"><div class="rstat-lbl">Pagado</div><div class="rstat-val g">'+fmt(rt.pagado)+'</div></div>'
+        +'<div class="rstat"><div class="rstat-lbl">Mater.</div><div class="rstat-val y">'+fmt(rt.mats)+'</div></div>'
+        +'<div class="rstat"><div class="rstat-lbl">'+p+'% ejec.</div><div class="prog-bg"><div class="prog-fill '+pcls+'" style="width:'+Math.min(p,100)+'%"></div></div></div>'
+        +'<div class="rstat"><div class="rstat-lbl">Saldo</div><div class="rstat-val '+vcls+'">'+(saldo<0?'−':'')+fmt(Math.abs(saldo))+'</div></div>'
+      +'</div>'
+    +'</div>'
+    +'<div class="rcard-body">'
+      +'<div class="rforms">'
+        // FORM PAGO
+        +'<div class="rform-box">'
+          +'<div class="rform-title grn">💵 Registrar Pago / Entrega</div>'
+          +'<div class="rform-row">'
+            +'<div class="field"><label>Fecha</label><input type="date" id="pf-'+r.id+'" value="'+hoy()+'"></div>'
+            +'<div class="field"><label>Importe ($)</label><input type="number" id="pi-'+r.id+'" placeholder="0" min="0" inputmode="numeric"></div>'
+          +'</div>'
+          +'<div class="field" style="margin-bottom:8px"><label>Descripción</label><input type="text" id="pd-'+r.id+'" placeholder="Ej: Cuota 1, Anticipo..."></div>'
+          +'<button class="btn btn-green" style="width:100%" onclick="addMovRubro(\''+r.id+'\',\'pago\')">+ Agregar Pago</button>'
+        +'</div>'
+        // FORM MATERIAL
+        +'<div class="rform-box">'
+          +'<div class="rform-title yel">🧱 Registrar Material Retirado</div>'
+          +'<div class="rform-row">'
+            +'<div class="field"><label>Fecha</label><input type="date" id="mf-'+r.id+'" value="'+hoy()+'"></div>'
+            +'<div class="field"><label>Importe ($)</label><input type="number" id="mi-'+r.id+'" placeholder="0" min="0" inputmode="numeric"></div>'
+          +'</div>'
+          +'<div class="field" style="margin-bottom:8px"><label>Descripción</label><input type="text" id="md-'+r.id+'" placeholder="Ej: Ladrillos 300u, Arena..."></div>'
+          +'<button class="btn btn-yellow" style="width:100%" onclick="addMovRubro(\''+r.id+'\',\'material\')">+ Agregar Material</button>'
+        +'</div>'
+      +'</div>'
+      +'<div class="rmovs">'
+        +'<div class="rmovs-lbl">Movimientos ('+movs.length+')</div>'
+        +movsHtml
+      +'</div>'
+      +'<div class="rcard-foot">'
+        +'<button class="btn btn-outline btn-sm" onclick="abrirEditRubro(\''+r.id+'\')">✏ Editar</button>'
+        +'<button class="btn btn-danger-txt" onclick="eliminarRubro(\''+r.id+'\')">🗑 Eliminar rubro</button>'
+      +'</div>'
+    +'</div>'
+  +'</div>';
+}
+
+function renderRubros(){
+  var el = document.getElementById('rubros-lista');
+  if(S.rubros.length===0){
+    el.innerHTML = '<div class="empty"><div class="empty-icon">🏗️</div><p>Sin rubros.<br>Tocá <strong>+ Nuevo</strong> para empezar.</p></div>';
+    return;
+  }
+  el.innerHTML = S.rubros.map(renderRubroCard).join('');
+}
+
+function toggleRubro(id){
+  var c = document.getElementById('rc-'+id);
+  if(c) c.classList.toggle('open');
+}
+
+function reRenderRubro(rid){
+  var card = document.getElementById('rc-'+rid);
+  if(!card) return;
+  var wasOpen = card.classList.contains('open');
+  var rubro = S.rubros.filter(function(r){ return r.id===rid; })[0];
+  if(rubro){
+    card.outerHTML = renderRubroCard(rubro);
+    if(wasOpen) document.getElementById('rc-'+rid).classList.add('open');
+  }
+}
+
+// ─── ADD MOV DESDE RUBRO ──────────────────────────────────
+function addMovRubro(rid, tipo){
+  var p = tipo==='pago'?'p':'m';
+  var fEl = document.getElementById(p+'f-'+rid);
+  var dEl = document.getElementById(p+'d-'+rid);
+  var iEl = document.getElementById(p+'i-'+rid);
+  if(!fEl||!dEl||!iEl){ toast('⚠ Error interno'); return; }
+  var imp = parseFloat(iEl.value);
+  if(!imp||imp<=0){ toast('⚠ Ingresá un importe válido'); return; }
+  S.movs.push({ id:uid(), rid:rid, tipo:tipo, fecha:fEl.value||hoy(), desc:dEl.value.trim(), imp:imp });
+  guardar();
+  dEl.value=''; iEl.value='';
+  reRenderRubro(rid);
+  actualizarKPIs();
+  toast(tipo==='pago'?'💵 Pago registrado':'🧱 Material registrado');
+}
+
+// ─── CREAR RUBRO ──────────────────────────────────────────
+function crearRubro(){
+  var nombre = document.getElementById('rb-nombre').value.trim();
+  if(!nombre){ toast('⚠ Ingresá un nombre'); return; }
+  S.rubros.push({
+    id: uid(), nombre: nombre,
+    emoji: document.getElementById('rb-emoji').value.trim() || EMOJIS[S.rubros.length%EMOJIS.length],
+    pres: parseFloat(document.getElementById('rb-pres').value)||0,
+    desc: document.getElementById('rb-desc').value.trim()
+  });
+  guardar();
+  cerrarModal('m-rubro');
+  ['rb-nombre','rb-emoji','rb-pres','rb-desc'].forEach(function(id){ document.getElementById(id).value=''; });
+  renderRubros(); actualizarKPIs(); refreshSelects();
+  toast('✅ Rubro creado');
+}
+
+var ALL_EMOJIS = ['🏗️','🧱','⚡','🚿','🪟','🎨','🪵','🔩','🏠','🛠️','⛏️','🏛️','🪜','🔌','🚧','🪚','🔑','🛁','🪞','🏊','🌿','🏡','🔧','💡'];
+var selectedEmoji = '';
+
+function renderEmojiPicker(current){
+  selectedEmoji = current || ALL_EMOJIS[0];
+  var html = ALL_EMOJIS.map(function(e){
+    return '<button type="button" class="emoji-opt'+(e===selectedEmoji?' sel':'')+'" onclick="selectEmoji(\''+e+'\')">'+e+'</button>';
+  }).join('');
+  document.getElementById('emoji-picker').innerHTML = html;
+}
+
+function selectEmoji(e){
+  selectedEmoji = e;
+  document.querySelectorAll('.emoji-opt').forEach(function(btn){
+    btn.classList.toggle('sel', btn.textContent===e);
+  });
+}
+
+// ─── EDITAR RUBRO ─────────────────────────────────────────
+function abrirEditRubro(id){
+  var r = S.rubros.filter(function(x){ return x.id===id; })[0];
+  if(!r) return;
+  editRubroId = id;
+  document.getElementById('erb-nombre').value = r.nombre;
+  document.getElementById('erb-pres').value = r.pres||0;
+  document.getElementById('erb-desc').value = r.desc||'';
+  renderEmojiPicker(r.emoji);
+  abrirModal('m-edit-rubro');
+}
+function guardarEditRubro(){
+  var r = S.rubros.filter(function(x){ return x.id===editRubroId; })[0];
+  if(!r) return;
+  r.nombre = document.getElementById('erb-nombre').value.trim()||r.nombre;
+  r.emoji = selectedEmoji || r.emoji;
+  r.pres = parseFloat(document.getElementById('erb-pres').value)||0;
+  r.desc = document.getElementById('erb-desc').value.trim();
+  guardar(); cerrarModal('m-edit-rubro');
+  renderRubros(); actualizarKPIs(); refreshSelects();
+  toast('✅ Rubro actualizado');
+}
+
+// ─── ELIMINAR RUBRO (con deshacer) ────────────────────────
+function eliminarRubro(id){
+  var r = S.rubros.filter(function(x){ return x.id===id; })[0];
+  if(!r) return;
+  var backupRubros = S.rubros.slice();
+  var backupMovs = S.movs.slice();
+  S.rubros = S.rubros.filter(function(x){ return x.id!==id; });
+  S.movs = S.movs.filter(function(m){ return m.rid!==id; });
+  guardar();
+  renderRubros(); actualizarKPIs(); refreshSelects();
+  toastUndo('🗑 Rubro "'+r.nombre+'" eliminado', function(){
+    S.rubros = backupRubros;
+    S.movs = backupMovs;
+    guardar(); renderRubros(); actualizarKPIs(); refreshSelects();
+  });
+}
+
+// ─── ELIMINAR MOV (con deshacer) ──────────────────────────
+function eliminarMov(mid, rid){
+  var backup = S.movs.filter(function(m){ return m.id===mid; })[0];
+  S.movs = S.movs.filter(function(m){ return m.id!==mid; });
+  guardar();
+  reRenderRubro(rid);
+  if(document.getElementById('panel-movimientos').classList.contains('on')) renderMovPanel();
+  actualizarKPIs();
+  toastUndo('🗑 Movimiento eliminado', function(){
+    if(backup){ S.movs.push(backup); guardar(); reRenderRubro(rid);
+      if(document.getElementById('panel-movimientos').classList.contains('on')) renderMovPanel();
+      actualizarKPIs(); }
+  });
+}
+function eliminarMovGlobal(mid){
+  var m = S.movs.filter(function(x){ return x.id===mid; })[0];
+  if(!m) return;
+  eliminarMov(mid, m.rid);
+}
+
+// ─── PANEL MOVIMIENTOS ────────────────────────────────────
+function refreshSelects(){
+  var opts = S.rubros.map(function(r){ return '<option value="'+r.id+'">'+r.emoji+' '+r.nombre+'</option>'; }).join('');
+  var def = '<option value="">— Sin rubros —</option>';
+  var gm = document.getElementById('gm-rubro'); if(gm) gm.innerHTML = opts||def;
+  var fr = document.getElementById('f-rubro'); if(fr) fr.innerHTML = '<option value="">Todos los rubros</option>'+opts;
+}
+
+function addMovGlobal(){
+  var fecha = document.getElementById('gm-fecha').value||hoy();
+  var tipo = document.getElementById('gm-tipo').value;
+  var rid = document.getElementById('gm-rubro').value;
+  var desc = document.getElementById('gm-desc').value.trim();
+  var imp = parseFloat(document.getElementById('gm-imp').value);
+  if(!rid){ toast('⚠ Seleccioná un rubro'); return; }
+  if(!imp||imp<=0){ toast('⚠ Ingresá un importe válido'); return; }
+  S.movs.push({ id:uid(), rid:rid, tipo:tipo, fecha:fecha, desc:desc, imp:imp });
+  guardar();
+  document.getElementById('gm-desc').value='';
+  document.getElementById('gm-imp').value='';
+  renderMovPanel(); actualizarKPIs();
+  toast('✅ Movimiento registrado');
+}
+
+function renderMovPanel(){
+  var ft = document.getElementById('f-tipo').value;
+  var fr = document.getElementById('f-rubro').value;
+  var lista = S.movs.slice().sort(function(a,b){ return b.fecha<a.fecha?-1:1; });
+  if(ft) lista = lista.filter(function(m){ return m.tipo===ft; });
+  if(fr) lista = lista.filter(function(m){ return m.rid===fr; });
+  var total = lista.reduce(function(a,m){ return a+m.imp; }, 0);
+  document.getElementById('mov-chip').textContent = fmt(total);
+  var el = document.getElementById('mov-list');
+  if(lista.length===0){
+    el.innerHTML = '<div class="empty" style="padding:20px"><p>Sin movimientos.</p></div>';
+    return;
+  }
+  el.innerHTML = lista.map(function(m){
+    var r = S.rubros.filter(function(x){ return x.id===m.rid; })[0];
+    return '<div class="mov-row">'
+      +'<span class="mov-fecha">'+fmtF(m.fecha)+'</span>'
+      +'<span class="rmov-badge"><span class="badge '+(m.tipo==='pago'?'pago':'material')+'">'+(m.tipo==='pago'?'💵':'🧱')+'</span></span>'
+      +'<span class="mov-rubro">'+(r?r.emoji+' '+r.nombre:'—')+'</span>'
+      +'<span class="mov-desc">'+(m.desc||'—')+'</span>'
+      +'<span class="mov-imp">'+fmt(m.imp)+'</span>'
+      +'<button class="del-btn" onclick="eliminarMovGlobal(\''+m.id+'\')">✕</button>'
+      +'</div>';
+  }).join('');
+}
+
+// ─── RESUMEN ──────────────────────────────────────────────
+function renderResumen(){
+  var t = totales();
+  var rubData = S.rubros.map(function(r){
+    var rt = rtotales(r.id);
+    var p = pct(rt.ejec, r.pres||0);
+    return { emoji:r.emoji, nombre:r.nombre, pres:r.pres||0, pagado:rt.pagado, mats:rt.mats, ejec:rt.ejec, p:p, saldo:(r.pres||0)-rt.ejec };
+  });
+
+  var html = '<div class="res-card">'
+    +'<div class="res-card-title">💰 Resumen Financiero</div>'
+    +'<div class="res-row"><span>Presupuesto total</span><span class="res-mono">'+fmt(t.pres)+'</span></div>'
+    +'<div class="res-row"><span>Total pagado</span><span class="res-mono" style="color:var(--green)">'+fmt(t.pagado)+'</span></div>'
+    +'<div class="res-row"><span>Total materiales</span><span class="res-mono" style="color:var(--yellow)">'+fmt(t.mats)+'</span></div>'
+    +'<div class="res-row total"><span>Total ejecutado</span><span class="res-mono">'+fmt(t.ejec)+'</span></div>'
+    +'<div class="res-row total"><span>Saldo '+(t.saldo<0?'<span style="color:var(--red)">⚠ excedido</span>':'disponible')+'</span><span class="res-mono" style="color:'+(t.saldo<0?'var(--red)':'var(--green)')+'">'+fmt(Math.abs(t.saldo))+'</span></div>'
+    +'</div>';
+
+  html += '<div class="res-card"><div class="res-card-title">📊 Avance por Rubro</div>';
+  rubData.forEach(function(r){
+    var pcls = r.p>=100?'over':r.p>=80?'warn':'';
+    html += '<div class="res-row" style="flex-direction:column;align-items:stretch;gap:4px">'
+      +'<div style="display:flex;justify-content:space-between"><span>'+r.emoji+' '+r.nombre+'</span>'
+      +'<span class="res-mono" style="color:'+(r.p>=100?'var(--red)':r.p>=80?'var(--yellow)':'var(--green)')+'">'+r.p+'%</span></div>'
+      +'<div style="display:flex;justify-content:space-between;font-size:11px;color:var(--ink3)">'
+        +'<span>Ejec: '+fmt(r.ejec)+' / '+fmt(r.pres)+'</span>'
+        +'<span style="color:'+(r.saldo<0?'var(--red)':'var(--green)')+'">Saldo: '+(r.saldo<0?'−':'')+fmt(Math.abs(r.saldo))+'</span>'
+      +'</div>'
+      +'<div class="prog-bg"><div class="prog-fill '+pcls+'" style="width:'+Math.min(r.p,100)+'%"></div></div>'
+      +'</div>';
+  });
+  html += '</div>';
+
+  document.getElementById('resumen-content').innerHTML = html;
+}
+
+// ─── CONFIG ───────────────────────────────────────────────
+function abrirModal(id){
+  if(id==='m-config'){
+    document.getElementById('cfg-nombre').value = S.config.nombre;
+    document.getElementById('cfg-moneda').value = S.config.moneda;
+    document.getElementById('cfg-anio').value = S.config.anio;
+    document.getElementById('cfg-owner').value = S.config.owner||'';
+  }
+  document.getElementById(id).classList.add('on');
+}
+function cerrarModal(id){ document.getElementById(id).classList.remove('on'); }
+document.addEventListener('click', function(e){ if(e.target.classList.contains('modal-bg')) e.target.classList.remove('on'); });
+
+function guardarConfig(){
+  S.config.nombre = document.getElementById('cfg-nombre').value.trim()||'Mi Obra';
+  S.config.moneda = document.getElementById('cfg-moneda').value;
+  S.config.anio = parseInt(document.getElementById('cfg-anio').value)||new Date().getFullYear();
+  S.config.owner = document.getElementById('cfg-owner').value.trim();
+  guardar(); cerrarModal('m-config'); actualizarKPIs();
+  toast('✅ Configuración guardada');
+}
+
+function reiniciar(){
+  S.rubros=[]; S.movs=[];
+  guardar(); cerrarModal('m-reset');
+  renderRubros(); actualizarKPIs(); refreshSelects();
+  switchTab('rubros');
+  toast('✅ Nuevo proyecto listo');
+}
+
+// ─── EXPORT / IMPORT ──────────────────────────────────────
+function exportar(){
+  var blob = new Blob([JSON.stringify(S,null,2)],{type:'application/json'});
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'obra-'+hoy()+'.json';
+  a.click();
+  toast('⬇ Datos exportados');
+}
+function procesarImport(e){
+  var f = e.target.files[0]; if(!f) return;
+  var rd = new FileReader();
+  rd.onload = function(ev){
+    try{
+      var d = JSON.parse(ev.target.result);
+      if(d.config&&d.rubros&&d.movs){ S=d; guardar(); init(); toast('✅ Datos importados'); }
+      else toast('⚠ Archivo inválido');
+    }catch(err){ toast('⚠ Error al leer'); }
+  };
+  rd.readAsText(f); e.target.value='';
+}
+
+// ─── TOAST CON DESHACER ───────────────────────────────────
+var _tt = null;
+var _undoFn = null;
+
+function toast(msg){
+  _undoFn = null;
+  document.getElementById('toast-msg').textContent = msg;
+  document.getElementById('toast-undo-btn').style.display = 'none';
+  var el = document.getElementById('toast');
+  el.classList.add('on');
+  clearTimeout(_tt);
+  _tt = setTimeout(function(){ el.classList.remove('on'); }, 2800);
+}
+
+function toastUndo(msg, fn){
+  _undoFn = fn;
+  document.getElementById('toast-msg').textContent = msg;
+  var btn = document.getElementById('toast-undo-btn');
+  btn.style.display = 'block';
+  var el = document.getElementById('toast');
+  el.classList.add('on');
+  clearTimeout(_tt);
+  _tt = setTimeout(function(){ el.classList.remove('on'); _undoFn=null; }, 5000);
+}
+
+function doUndo(){
+  if(_undoFn){ _undoFn(); _undoFn=null; }
+  clearTimeout(_tt);
+  document.getElementById('toast').classList.remove('on');
+  toast('↩ Acción deshecha');
+}
+
+// ─── EJEMPLO ──────────────────────────────────────────────
+function cargarEjemplo(){
+  S = {
+    config:{ nombre:'Casa Familiar · Mi Barrio', moneda:'ARS', anio:2025, owner:'Familia García' },
+    rubros:[
+      {id:'r1',nombre:'Fundaciones',emoji:'⛏️',pres:2500000,desc:'Excavación y hormigón'},
+      {id:'r2',nombre:'Estructura',emoji:'🏗️',pres:4000000,desc:'Columnas, vigas y losa'},
+      {id:'r3',nombre:'Mampostería',emoji:'🧱',pres:3000000,desc:'Paredes y rellenos'},
+      {id:'r4',nombre:'Electricidad',emoji:'⚡',pres:1500000,desc:'Instalación eléctrica'},
+      {id:'r5',nombre:'Sanitaria',emoji:'🚿',pres:1200000,desc:'Agua y desagüe'},
+    ],
+    movs:[
+      {id:'m1',rid:'r1',tipo:'pago',fecha:'2025-02-10',desc:'Anticipo mano de obra',imp:800000},
+      {id:'m2',rid:'r1',tipo:'pago',fecha:'2025-02-28',desc:'Cuota 2',imp:600000},
+      {id:'m3',rid:'r1',tipo:'material',fecha:'2025-02-12',desc:'Hierro 12mm 200kg',imp:480000},
+      {id:'m4',rid:'r1',tipo:'material',fecha:'2025-02-15',desc:'Hormigón H21 15m3',imp:750000},
+      {id:'m5',rid:'r2',tipo:'pago',fecha:'2025-03-05',desc:'Anticipo estructura',imp:1200000},
+      {id:'m6',rid:'r2',tipo:'material',fecha:'2025-03-10',desc:'Hierro 16mm 500kg',imp:950000},
+      {id:'m7',rid:'r3',tipo:'pago',fecha:'2025-04-01',desc:'Inicio mampostería',imp:400000},
+      {id:'m8',rid:'r3',tipo:'material',fecha:'2025-04-05',desc:'Ladrillos 3000u',imp:360000},
+    ]
+  };
+  guardar(); init(); toast('📦 Ejemplo cargado');
+}
+
+// ─── INIT ─────────────────────────────────────────────────
+function init(){
+  actualizarKPIs(); renderRubros(); refreshSelects();
+  document.getElementById('gm-fecha').value = hoy();
+}
+
+cargar(); init();
+if(S.rubros.length===0) setTimeout(function(){ toast('👋 Configurá tu obra o cargá un ejemplo'); }, 700);
+</script>
+</body>
+</html>
